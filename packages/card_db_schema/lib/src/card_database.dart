@@ -13,7 +13,7 @@ class CardDatabase extends _$CardDatabase {
 
   /// Version du format des fichiers publiés. À incrémenter à chaque
   /// modification de `tables.drift`.
-  static const int currentSchemaVersion = 1;
+  static const int currentSchemaVersion = 2;
 
   /// Tag de la release GitHub qui contient les fichiers de ce schéma et leur
   /// manifeste (`manifest.json`). Une app ne lit que la release de son
@@ -100,6 +100,10 @@ abstract final class MetaKeys {
   /// été ajouté. La présence d'impressions dans une langue ne le prouve pas :
   /// la base contient déjà celles qui n'ont pas d'équivalent anglais.
   static String installedPack(String lang) => 'installed_pack_$lang';
+
+  /// Date du guide des prix Cardmarket utilisé (ISO 8601), dans le fichier
+  /// de prix ; absente si les prix Cardmarket ne sont pas récupérés.
+  static const cardmarketUpdatedAt = 'cardmarket_updated_at';
 }
 
 /// Valeurs possibles de [MetaKeys.kind].

@@ -12,6 +12,7 @@ const Map<String, String> _hashedTables = {
   'oracle_cards': 'oracle_id',
   'printings': 'scryfall_id',
   'prices': 'scryfall_id',
+  'cardmarket_prices': 'cardmarket_id',
   'rulings': 'oracle_id, published_at, source, comment',
 };
 

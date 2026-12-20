@@ -129,6 +129,79 @@ void main() {
     );
   });
 
+  group('prix Cardmarket', () {
+    test('sans guide, la table est vide et sans date', () async {
+      final result = await _build(dir, 'build');
+      expect(_query(result.prices, 'SELECT * FROM cardmarket_prices'), isEmpty);
+      expect(
+        _query(
+          result.prices,
+          "SELECT * FROM db_meta WHERE key = 'cardmarket_updated_at'",
+        ),
+        isEmpty,
+      );
+    });
+
+    test('garde les produits de la base qui ont un prix', () async {
+      final result = await buildCardDb(
+        allCards: _gzipFixture('cards.jsonl', dir),
+        rulings: _gzipFixture('rulings.jsonl', dir),
+        cardmarketPriceGuide: File('test/fixtures/cardmarket_price_guide.json'),
+        outputDir: Directory('${dir.path}/build'),
+        scryfallUpdatedAt: _scryfallDate,
+      );
+      // 297665 n'a que des prix à 0 ; le produit 1 n'est pas dans la base.
+      expect(
+        _query(
+          result.prices,
+          'SELECT * FROM cardmarket_prices ORDER BY cardmarket_id',
+        ),
+        [
+          {
+            'cardmarket_id': 564638,
+            'trend': 205,
+            'trend_foil': 640,
+            'low': 150,
+            'low_foil': 499,
+          },
+          {
+            'cardmarket_id': 574956,
+            'trend': 25,
+            'trend_foil': null,
+            'low': 2,
+            'low_foil': null,
+          },
+        ],
+      );
+      expect(
+        _query(
+          result.prices,
+          "SELECT value FROM db_meta WHERE key = 'cardmarket_updated_at'",
+        ).single['value'],
+        '2026-12-20T01:41:17.000Z',
+      );
+      expect(result.stats.cardmarketPrices, 2);
+    });
+
+    test('refuse un fichier sans liste de prix', () async {
+      final file = File('${dir.path}/guide.json')..writeAsStringSync('{}');
+      expect(
+        readCardmarketPriceGuide(file, wantedIds: {1}),
+        throwsFormatException,
+      );
+    });
+
+    test('conversion en centimes', () {
+      expect(euroCents(0.07), 7);
+      expect(euroCents(0.29), 29);
+      expect(euroCents(4.99), 499);
+      expect(euroCents(12), 1200);
+      expect(euroCents(0), isNull);
+      expect(euroCents(null), isNull);
+      expect(euroCents('1.5'), isNull);
+    });
+  });
+
   group('preparePublication', () {
     test('première publication : tout est à téléverser', () async {
       final build = await _build(dir, 'build');

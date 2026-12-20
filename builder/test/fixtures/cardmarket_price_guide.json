@@ -1,0 +1,6 @@
+{"version":1,"createdAt":"2026-12-20T02:41:17+0100","priceGuides":[
+{"idProduct":564638,"idCategory":1,"avg":2.1,"low":1.5,"trend":2.05,"avg1":2,"avg7":2.1,"avg30":2.2,"avg-foil":6,"low-foil":4.99,"trend-foil":6.4,"avg1-foil":6,"avg7-foil":6,"avg30-foil":6},
+{"idProduct":574956,"idCategory":1,"avg":0.3,"low":0.02,"trend":0.25,"avg1":0.3,"avg7":0.3,"avg30":0.3,"avg-foil":null,"low-foil":null,"trend-foil":null,"avg1-foil":null,"avg7-foil":null,"avg30-foil":null},
+{"idProduct":297665,"idCategory":1,"avg":0,"low":0,"trend":0,"avg1":0,"avg7":0,"avg30":0,"avg-foil":0,"low-foil":0,"trend-foil":0,"avg1-foil":0,"avg7-foil":0,"avg30-foil":0},
+{"idProduct":1,"idCategory":1,"avg":0.08,"low":0.02,"trend":0.07,"avg1":0.05,"avg7":0.08,"avg30":0.07,"avg-foil":0.4,"low-foil":0.05,"trend-foil":0.35,"avg1-foil":0.3,"avg7-foil":0.32,"avg30-foil":0.35}
+]}

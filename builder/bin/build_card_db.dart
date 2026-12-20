@@ -53,6 +53,12 @@ Future<void> main(List<String> arguments) async {
       help: 'Date des fichiers locaux (ISO 8601), requise avec --cards-file.',
     )
     ..addOption(
+      'cardmarket-price-guide',
+      help:
+          'Guide des prix Cardmarket local (JSON). Sans cette option, le '
+          'fichier de prix ne contient que les prix Scryfall.',
+    )
+    ..addOption(
       'user-agent',
       defaultsTo: 'MTGCollectionCardDb/1.0',
       help: 'User-Agent envoyé à Scryfall.',
@@ -137,20 +143,44 @@ Future<void> main(List<String> arguments) async {
     );
   }
 
-  final stopwatch = Stopwatch()..start();
-  final build = await buildCardDb(
+  // Un guide absent ou illisible ne bloque pas la mise à jour : la base est
+  // publiée avec les seuls prix Scryfall.
+  File? cardmarketGuide;
+  if (args.option('cardmarket-price-guide') case final path?) {
+    final file = File(path);
+    if (await file.exists() && await file.length() > 0) {
+      cardmarketGuide = file;
+    } else {
+      stderr.writeln('Guide des prix Cardmarket absent ou vide : ignoré.');
+    }
+  }
+
+  Future<BuildResult> build(File? guide) => buildCardDb(
     allCards: cards,
     rulings: rulings,
+    cardmarketPriceGuide: guide,
     outputDir: Directory('${workDir.path}/build'),
     scryfallUpdatedAt: scryfallUpdatedAt,
     log: stdout.writeln,
   );
+
+  final stopwatch = Stopwatch()..start();
+  BuildResult result;
+  try {
+    result = await build(cardmarketGuide);
+  } on FormatException catch (e) {
+    if (cardmarketGuide == null) rethrow;
+    stderr.writeln(
+      'Guide des prix Cardmarket illisible (${e.message}) : ignoré.',
+    );
+    result = await build(null);
+  }
   stdout.writeln(
-    'Construction terminée en ${stopwatch.elapsed} : ${build.stats}',
+    'Construction terminée en ${stopwatch.elapsed} : ${result.stats}',
   );
 
   final plan = await preparePublication(
-    build: build,
+    build: result,
     outputDir: outDir,
     baseUrl: '$downloadPrefix/${CardDatabase.releaseTag}',
     now: DateTime.now().toUtc(),

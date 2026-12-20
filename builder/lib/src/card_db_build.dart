@@ -5,6 +5,7 @@ import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:drift/native.dart';
 
 import 'card_mapper.dart';
+import 'cardmarket_price_guide.dart';
 import 'json_access.dart';
 import 'jsonl.dart';
 
@@ -36,12 +37,14 @@ class BuildStats {
   int sets = 0;
   int rulings = 0;
   int prices = 0;
+  int cardmarketPrices = 0;
 
   @override
   String toString() =>
       'cartes uniques : $oracleCards, extensions : $sets, '
       'impressions base : $basePrintings, packs : $packPrintings, '
-      'prix : $prices, rulings : $rulings, '
+      'prix : $prices, prix Cardmarket : $cardmarketPrices, '
+      'rulings : $rulings, '
       'ignorées (numériques) : $digitalSkipped, '
       'ignorées (sans oracle_id) : $withoutOracleIdSkipped';
 }
@@ -55,10 +58,14 @@ class BuildStats {
 ///   pack, et celles qui n'ont pas d'équivalent anglais (même extension,
 ///   même numéro) ;
 /// - chaque pack contient les autres impressions de sa langue ;
-/// - `oracle_cards`, `sets` et `rulings` sont entièrement dans la base.
+/// - `oracle_cards`, `sets` et `rulings` sont entièrement dans la base ;
+/// - si [cardmarketPriceGuide] est fourni (guide des prix Cardmarket, voir
+///   [readCardmarketPriceGuide]), le fichier de prix contient aussi les prix
+///   Cardmarket des produits présents dans la base ou les packs.
 Future<BuildResult> buildCardDb({
   required File allCards,
   required File rulings,
+  File? cardmarketPriceGuide,
   required Directory outputDir,
   required DateTime scryfallUpdatedAt,
   void Function(String message)? log,
@@ -130,6 +137,7 @@ Future<BuildResult> buildCardDb({
     final baseBuffer = <PrintingsCompanion>[];
     final packBuffers = <String, List<PrintingsCompanion>>{};
     final priceBuffer = <PriceEntry>[];
+    final cardmarketIds = <int>{};
     const chunk = 5000;
 
     Future<void> flushBase() async {
@@ -169,6 +177,7 @@ Future<BuildResult> buildCardDb({
       }
       final lang = card.str('lang');
       final printing = mapPrinting(card, oracleId);
+      if (printing.cardmarketId.value case final id?) cardmarketIds.add(id);
       final inBase =
           lang == 'en' ||
           !packLanguages.contains(lang) ||
@@ -195,6 +204,24 @@ Future<BuildResult> buildCardDb({
       await flushPack(lang);
     }
     await flushPrices();
+
+    if (cardmarketPriceGuide != null) {
+      info('Prix Cardmarket…');
+      final guide = await readCardmarketPriceGuide(
+        cardmarketPriceGuide,
+        wantedIds: cardmarketIds,
+      );
+      await prices.batch(
+        (b) => b.insertAll(prices.cardmarketPrices, guide.prices.values),
+      );
+      if (guide.createdAt case final createdAt?) {
+        await prices.writeMeta(
+          MetaKeys.cardmarketUpdatedAt,
+          createdAt.toUtc().toIso8601String(),
+        );
+      }
+      stats.cardmarketPrices = guide.prices.length;
+    }
 
     info('Écriture des rulings…');
     final rulingBuffer = <RulingsCompanion>[];

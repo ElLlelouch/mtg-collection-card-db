@@ -3359,6 +3359,370 @@ class PricesCompanion extends UpdateCompanion<PriceEntry> {
   }
 }
 
+class CardmarketPrices extends Table
+    with TableInfo<CardmarketPrices, CardmarketPrice> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  CardmarketPrices(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _cardmarketIdMeta = const VerificationMeta(
+    'cardmarketId',
+  );
+  late final GeneratedColumn<int> cardmarketId = GeneratedColumn<int>(
+    'cardmarket_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL PRIMARY KEY',
+  );
+  static const VerificationMeta _trendMeta = const VerificationMeta('trend');
+  late final GeneratedColumn<int> trend = GeneratedColumn<int>(
+    'trend',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    $customConstraints: '',
+  );
+  static const VerificationMeta _trendFoilMeta = const VerificationMeta(
+    'trendFoil',
+  );
+  late final GeneratedColumn<int> trendFoil = GeneratedColumn<int>(
+    'trend_foil',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    $customConstraints: '',
+  );
+  static const VerificationMeta _lowMeta = const VerificationMeta('low');
+  late final GeneratedColumn<int> low = GeneratedColumn<int>(
+    'low',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    $customConstraints: '',
+  );
+  static const VerificationMeta _lowFoilMeta = const VerificationMeta(
+    'lowFoil',
+  );
+  late final GeneratedColumn<int> lowFoil = GeneratedColumn<int>(
+    'low_foil',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    $customConstraints: '',
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    cardmarketId,
+    trend,
+    trendFoil,
+    low,
+    lowFoil,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'cardmarket_prices';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<CardmarketPrice> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('cardmarket_id')) {
+      context.handle(
+        _cardmarketIdMeta,
+        cardmarketId.isAcceptableOrUnknown(
+          data['cardmarket_id']!,
+          _cardmarketIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_cardmarketIdMeta);
+    }
+    if (data.containsKey('trend')) {
+      context.handle(
+        _trendMeta,
+        trend.isAcceptableOrUnknown(data['trend']!, _trendMeta),
+      );
+    }
+    if (data.containsKey('trend_foil')) {
+      context.handle(
+        _trendFoilMeta,
+        trendFoil.isAcceptableOrUnknown(data['trend_foil']!, _trendFoilMeta),
+      );
+    }
+    if (data.containsKey('low')) {
+      context.handle(
+        _lowMeta,
+        low.isAcceptableOrUnknown(data['low']!, _lowMeta),
+      );
+    }
+    if (data.containsKey('low_foil')) {
+      context.handle(
+        _lowFoilMeta,
+        lowFoil.isAcceptableOrUnknown(data['low_foil']!, _lowFoilMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {cardmarketId};
+  @override
+  CardmarketPrice map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return CardmarketPrice(
+      cardmarketId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}cardmarket_id'],
+      )!,
+      trend: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}trend'],
+      ),
+      trendFoil: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}trend_foil'],
+      ),
+      low: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}low'],
+      ),
+      lowFoil: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}low_foil'],
+      ),
+    );
+  }
+
+  @override
+  CardmarketPrices createAlias(String alias) {
+    return CardmarketPrices(attachedDatabase, alias);
+  }
+
+  @override
+  bool get withoutRowId => true;
+  @override
+  bool get dontWriteConstraints => true;
+}
+
+class CardmarketPrice extends DataClass implements Insertable<CardmarketPrice> {
+  final int cardmarketId;
+  final int? trend;
+  final int? trendFoil;
+  final int? low;
+  final int? lowFoil;
+  const CardmarketPrice({
+    required this.cardmarketId,
+    this.trend,
+    this.trendFoil,
+    this.low,
+    this.lowFoil,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['cardmarket_id'] = Variable<int>(cardmarketId);
+    if (!nullToAbsent || trend != null) {
+      map['trend'] = Variable<int>(trend);
+    }
+    if (!nullToAbsent || trendFoil != null) {
+      map['trend_foil'] = Variable<int>(trendFoil);
+    }
+    if (!nullToAbsent || low != null) {
+      map['low'] = Variable<int>(low);
+    }
+    if (!nullToAbsent || lowFoil != null) {
+      map['low_foil'] = Variable<int>(lowFoil);
+    }
+    return map;
+  }
+
+  CardmarketPricesCompanion toCompanion(bool nullToAbsent) {
+    return CardmarketPricesCompanion(
+      cardmarketId: Value(cardmarketId),
+      trend: trend == null && nullToAbsent
+          ? const Value.absent()
+          : Value(trend),
+      trendFoil: trendFoil == null && nullToAbsent
+          ? const Value.absent()
+          : Value(trendFoil),
+      low: low == null && nullToAbsent ? const Value.absent() : Value(low),
+      lowFoil: lowFoil == null && nullToAbsent
+          ? const Value.absent()
+          : Value(lowFoil),
+    );
+  }
+
+  factory CardmarketPrice.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return CardmarketPrice(
+      cardmarketId: serializer.fromJson<int>(json['cardmarket_id']),
+      trend: serializer.fromJson<int?>(json['trend']),
+      trendFoil: serializer.fromJson<int?>(json['trend_foil']),
+      low: serializer.fromJson<int?>(json['low']),
+      lowFoil: serializer.fromJson<int?>(json['low_foil']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'cardmarket_id': serializer.toJson<int>(cardmarketId),
+      'trend': serializer.toJson<int?>(trend),
+      'trend_foil': serializer.toJson<int?>(trendFoil),
+      'low': serializer.toJson<int?>(low),
+      'low_foil': serializer.toJson<int?>(lowFoil),
+    };
+  }
+
+  CardmarketPrice copyWith({
+    int? cardmarketId,
+    Value<int?> trend = const Value.absent(),
+    Value<int?> trendFoil = const Value.absent(),
+    Value<int?> low = const Value.absent(),
+    Value<int?> lowFoil = const Value.absent(),
+  }) => CardmarketPrice(
+    cardmarketId: cardmarketId ?? this.cardmarketId,
+    trend: trend.present ? trend.value : this.trend,
+    trendFoil: trendFoil.present ? trendFoil.value : this.trendFoil,
+    low: low.present ? low.value : this.low,
+    lowFoil: lowFoil.present ? lowFoil.value : this.lowFoil,
+  );
+  CardmarketPrice copyWithCompanion(CardmarketPricesCompanion data) {
+    return CardmarketPrice(
+      cardmarketId: data.cardmarketId.present
+          ? data.cardmarketId.value
+          : this.cardmarketId,
+      trend: data.trend.present ? data.trend.value : this.trend,
+      trendFoil: data.trendFoil.present ? data.trendFoil.value : this.trendFoil,
+      low: data.low.present ? data.low.value : this.low,
+      lowFoil: data.lowFoil.present ? data.lowFoil.value : this.lowFoil,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CardmarketPrice(')
+          ..write('cardmarketId: $cardmarketId, ')
+          ..write('trend: $trend, ')
+          ..write('trendFoil: $trendFoil, ')
+          ..write('low: $low, ')
+          ..write('lowFoil: $lowFoil')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(cardmarketId, trend, trendFoil, low, lowFoil);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is CardmarketPrice &&
+          other.cardmarketId == this.cardmarketId &&
+          other.trend == this.trend &&
+          other.trendFoil == this.trendFoil &&
+          other.low == this.low &&
+          other.lowFoil == this.lowFoil);
+}
+
+class CardmarketPricesCompanion extends UpdateCompanion<CardmarketPrice> {
+  final Value<int> cardmarketId;
+  final Value<int?> trend;
+  final Value<int?> trendFoil;
+  final Value<int?> low;
+  final Value<int?> lowFoil;
+  const CardmarketPricesCompanion({
+    this.cardmarketId = const Value.absent(),
+    this.trend = const Value.absent(),
+    this.trendFoil = const Value.absent(),
+    this.low = const Value.absent(),
+    this.lowFoil = const Value.absent(),
+  });
+  CardmarketPricesCompanion.insert({
+    required int cardmarketId,
+    this.trend = const Value.absent(),
+    this.trendFoil = const Value.absent(),
+    this.low = const Value.absent(),
+    this.lowFoil = const Value.absent(),
+  }) : cardmarketId = Value(cardmarketId);
+  static Insertable<CardmarketPrice> custom({
+    Expression<int>? cardmarketId,
+    Expression<int>? trend,
+    Expression<int>? trendFoil,
+    Expression<int>? low,
+    Expression<int>? lowFoil,
+  }) {
+    return RawValuesInsertable({
+      if (cardmarketId != null) 'cardmarket_id': cardmarketId,
+      if (trend != null) 'trend': trend,
+      if (trendFoil != null) 'trend_foil': trendFoil,
+      if (low != null) 'low': low,
+      if (lowFoil != null) 'low_foil': lowFoil,
+    });
+  }
+
+  CardmarketPricesCompanion copyWith({
+    Value<int>? cardmarketId,
+    Value<int?>? trend,
+    Value<int?>? trendFoil,
+    Value<int?>? low,
+    Value<int?>? lowFoil,
+  }) {
+    return CardmarketPricesCompanion(
+      cardmarketId: cardmarketId ?? this.cardmarketId,
+      trend: trend ?? this.trend,
+      trendFoil: trendFoil ?? this.trendFoil,
+      low: low ?? this.low,
+      lowFoil: lowFoil ?? this.lowFoil,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (cardmarketId.present) {
+      map['cardmarket_id'] = Variable<int>(cardmarketId.value);
+    }
+    if (trend.present) {
+      map['trend'] = Variable<int>(trend.value);
+    }
+    if (trendFoil.present) {
+      map['trend_foil'] = Variable<int>(trendFoil.value);
+    }
+    if (low.present) {
+      map['low'] = Variable<int>(low.value);
+    }
+    if (lowFoil.present) {
+      map['low_foil'] = Variable<int>(lowFoil.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CardmarketPricesCompanion(')
+          ..write('cardmarketId: $cardmarketId, ')
+          ..write('trend: $trend, ')
+          ..write('trendFoil: $trendFoil, ')
+          ..write('low: $low, ')
+          ..write('lowFoil: $lowFoil')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class Rulings extends Table with TableInfo<Rulings, Ruling> {
   @override
   final GeneratedDatabase attachedDatabase;
@@ -4303,6 +4667,7 @@ abstract class _$CardDatabase extends GeneratedDatabase {
     'CREATE INDEX printings_set_number_lang ON printings (set_code, collector_number, lang)',
   );
   late final Prices prices = Prices(this);
+  late final CardmarketPrices cardmarketPrices = CardmarketPrices(this);
   late final Rulings rulings = Rulings(this);
   late final Index rulingsOracleId = Index(
     'rulings_oracle_id',
@@ -4322,6 +4687,7 @@ abstract class _$CardDatabase extends GeneratedDatabase {
     printingsOracleId,
     printingsSetNumberLang,
     prices,
+    cardmarketPrices,
     rulings,
     rulingsOracleId,
     oracleSearch,
@@ -6313,6 +6679,211 @@ typedef $PricesProcessedTableManager =
       PriceEntry,
       PrefetchHooks Function()
     >;
+typedef $CardmarketPricesCreateCompanionBuilder =
+    CardmarketPricesCompanion Function({
+      required int cardmarketId,
+      Value<int?> trend,
+      Value<int?> trendFoil,
+      Value<int?> low,
+      Value<int?> lowFoil,
+    });
+typedef $CardmarketPricesUpdateCompanionBuilder =
+    CardmarketPricesCompanion Function({
+      Value<int> cardmarketId,
+      Value<int?> trend,
+      Value<int?> trendFoil,
+      Value<int?> low,
+      Value<int?> lowFoil,
+    });
+
+class $CardmarketPricesFilterComposer
+    extends Composer<_$CardDatabase, CardmarketPrices> {
+  $CardmarketPricesFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get cardmarketId => $composableBuilder(
+    column: $table.cardmarketId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get trend => $composableBuilder(
+    column: $table.trend,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get trendFoil => $composableBuilder(
+    column: $table.trendFoil,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get low => $composableBuilder(
+    column: $table.low,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get lowFoil => $composableBuilder(
+    column: $table.lowFoil,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $CardmarketPricesOrderingComposer
+    extends Composer<_$CardDatabase, CardmarketPrices> {
+  $CardmarketPricesOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get cardmarketId => $composableBuilder(
+    column: $table.cardmarketId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get trend => $composableBuilder(
+    column: $table.trend,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get trendFoil => $composableBuilder(
+    column: $table.trendFoil,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get low => $composableBuilder(
+    column: $table.low,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get lowFoil => $composableBuilder(
+    column: $table.lowFoil,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $CardmarketPricesAnnotationComposer
+    extends Composer<_$CardDatabase, CardmarketPrices> {
+  $CardmarketPricesAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get cardmarketId => $composableBuilder(
+    column: $table.cardmarketId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get trend =>
+      $composableBuilder(column: $table.trend, builder: (column) => column);
+
+  GeneratedColumn<int> get trendFoil =>
+      $composableBuilder(column: $table.trendFoil, builder: (column) => column);
+
+  GeneratedColumn<int> get low =>
+      $composableBuilder(column: $table.low, builder: (column) => column);
+
+  GeneratedColumn<int> get lowFoil =>
+      $composableBuilder(column: $table.lowFoil, builder: (column) => column);
+}
+
+class $CardmarketPricesTableManager
+    extends
+        RootTableManager<
+          _$CardDatabase,
+          CardmarketPrices,
+          CardmarketPrice,
+          $CardmarketPricesFilterComposer,
+          $CardmarketPricesOrderingComposer,
+          $CardmarketPricesAnnotationComposer,
+          $CardmarketPricesCreateCompanionBuilder,
+          $CardmarketPricesUpdateCompanionBuilder,
+          (
+            CardmarketPrice,
+            BaseReferences<_$CardDatabase, CardmarketPrices, CardmarketPrice>,
+          ),
+          CardmarketPrice,
+          PrefetchHooks Function()
+        > {
+  $CardmarketPricesTableManager(_$CardDatabase db, CardmarketPrices table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $CardmarketPricesFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $CardmarketPricesOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $CardmarketPricesAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> cardmarketId = const Value.absent(),
+                Value<int?> trend = const Value.absent(),
+                Value<int?> trendFoil = const Value.absent(),
+                Value<int?> low = const Value.absent(),
+                Value<int?> lowFoil = const Value.absent(),
+              }) => CardmarketPricesCompanion(
+                cardmarketId: cardmarketId,
+                trend: trend,
+                trendFoil: trendFoil,
+                low: low,
+                lowFoil: lowFoil,
+              ),
+          createCompanionCallback:
+              ({
+                required int cardmarketId,
+                Value<int?> trend = const Value.absent(),
+                Value<int?> trendFoil = const Value.absent(),
+                Value<int?> low = const Value.absent(),
+                Value<int?> lowFoil = const Value.absent(),
+              }) => CardmarketPricesCompanion.insert(
+                cardmarketId: cardmarketId,
+                trend: trend,
+                trendFoil: trendFoil,
+                low: low,
+                lowFoil: lowFoil,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<CardmarketPrices, CardmarketPrice>(table),
+                  BaseReferences<
+                    _$CardDatabase,
+                    CardmarketPrices,
+                    CardmarketPrice
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $CardmarketPricesProcessedTableManager =
+    ProcessedTableManager<
+      _$CardDatabase,
+      CardmarketPrices,
+      CardmarketPrice,
+      $CardmarketPricesFilterComposer,
+      $CardmarketPricesOrderingComposer,
+      $CardmarketPricesAnnotationComposer,
+      $CardmarketPricesCreateCompanionBuilder,
+      $CardmarketPricesUpdateCompanionBuilder,
+      (
+        CardmarketPrice,
+        BaseReferences<_$CardDatabase, CardmarketPrices, CardmarketPrice>,
+      ),
+      CardmarketPrice,
+      PrefetchHooks Function()
+    >;
 typedef $RulingsCreateCompanionBuilder = RulingsCompanion Function({
   Value<int> id,
   required String oracleId,
@@ -6860,6 +7431,8 @@ class $CardDatabaseManager {
   $PrintingsTableManager get printings =>
       $PrintingsTableManager(_db, _db.printings);
   $PricesTableManager get prices => $PricesTableManager(_db, _db.prices);
+  $CardmarketPricesTableManager get cardmarketPrices =>
+      $CardmarketPricesTableManager(_db, _db.cardmarketPrices);
   $RulingsTableManager get rulings => $RulingsTableManager(_db, _db.rulings);
   $OracleSearchTableManager get oracleSearch =>
       $OracleSearchTableManager(_db, _db.oracleSearch);

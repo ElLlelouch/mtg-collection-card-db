@@ -94,6 +94,19 @@ CREATE TABLE prices (
   usd_etched INTEGER
 ) WITHOUT ROWID AS PriceEntry;
 
+-- Prix Cardmarket du jour en centimes d'euro, par produit Cardmarket
+-- (printings.cardmarket_id), issus du guide des prix public de Cardmarket.
+-- Vide si la récupération est désactivée : l'app garde alors les prix
+-- Scryfall. trend et trend_foil remplacent eur et eur_foil dans l'app ;
+-- low et low_foil sont le prix le plus bas proposé.
+CREATE TABLE cardmarket_prices (
+  cardmarket_id INTEGER NOT NULL PRIMARY KEY,
+  trend INTEGER,
+  trend_foil INTEGER,
+  low INTEGER,
+  low_foil INTEGER
+) WITHOUT ROWID AS CardmarketPrice;
+
 CREATE TABLE rulings (
   id INTEGER NOT NULL PRIMARY KEY,
   oracle_id TEXT NOT NULL,
