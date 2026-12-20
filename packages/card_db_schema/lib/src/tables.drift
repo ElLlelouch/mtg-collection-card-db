@@ -1,0 +1,125 @@
+-- Schéma de la base de cartes de MTG Collection.
+-- Toute modification de ce fichier change le format des fichiers publiés :
+-- incrémenter CardDatabase.currentSchemaVersion.
+
+-- Métadonnées du fichier : version du schéma, type de fichier (base, pack, prix),
+-- langue du pack, date des données Scryfall, empreinte du contenu.
+CREATE TABLE db_meta (
+  "key" TEXT NOT NULL PRIMARY KEY,
+  value TEXT NOT NULL
+) WITHOUT ROWID AS DbMetaEntry;
+
+-- Extensions, déduites des impressions.
+CREATE TABLE sets (
+  code TEXT NOT NULL PRIMARY KEY,
+  name TEXT NOT NULL,
+  set_type TEXT NOT NULL,
+  released_at TEXT
+) WITHOUT ROWID AS CardSet;
+
+-- Une ligne par carte unique (oracle_id). Le texte Oracle est toujours en anglais.
+-- colors et color_identity : masques de bits (voir ColorMask).
+-- keywords : tableau JSON. legalities : objet JSON format -> statut (legal, restricted,
+-- banned) ; un format absent signifie « not_legal ».
+-- faces : tableau JSON des faces (cartes à plusieurs faces), sinon NULL.
+-- is_extra : objet non jouable (jeton, emblème, art series, plan, scheme, vanguard).
+CREATE TABLE oracle_cards (
+  id INTEGER NOT NULL PRIMARY KEY,
+  oracle_id TEXT NOT NULL UNIQUE,
+  name TEXT NOT NULL,
+  layout TEXT NOT NULL,
+  mana_cost TEXT,
+  cmc REAL NOT NULL,
+  type_line TEXT NOT NULL,
+  oracle_text TEXT,
+  colors INTEGER NOT NULL,
+  color_identity INTEGER NOT NULL,
+  keywords TEXT NOT NULL,
+  legalities TEXT NOT NULL,
+  power TEXT,
+  toughness TEXT,
+  loyalty TEXT,
+  defense TEXT,
+  faces TEXT,
+  is_extra BOOLEAN NOT NULL,
+  reserved BOOLEAN NOT NULL,
+  game_changer BOOLEAN NOT NULL
+) AS OracleCard;
+
+-- Une ligne par impression (identifiant Scryfall), toutes langues.
+-- id est local au fichier : il change quand un pack est ajouté sur l'appareil.
+-- La référence stable est scryfall_id.
+-- finishes : masque de bits (voir FinishMask).
+-- printed_* : texte imprimé dans la langue de l'impression (NULL pour l'anglais en général).
+-- faces : tableau JSON des faces imprimées, sinon NULL.
+-- frame_effects, promo_types : tableaux JSON, sinon NULL.
+CREATE TABLE printings (
+  id INTEGER NOT NULL PRIMARY KEY,
+  scryfall_id TEXT NOT NULL UNIQUE,
+  oracle_id TEXT NOT NULL REFERENCES oracle_cards (oracle_id),
+  set_code TEXT NOT NULL REFERENCES sets (code),
+  collector_number TEXT NOT NULL,
+  lang TEXT NOT NULL,
+  rarity TEXT NOT NULL,
+  artist TEXT,
+  finishes INTEGER NOT NULL,
+  released_at TEXT NOT NULL,
+  image_status TEXT NOT NULL,
+  image_uri TEXT,
+  printed_name TEXT,
+  printed_type_line TEXT,
+  printed_text TEXT,
+  flavor_text TEXT,
+  faces TEXT,
+  border_color TEXT NOT NULL,
+  frame TEXT NOT NULL,
+  frame_effects TEXT,
+  promo_types TEXT,
+  full_art BOOLEAN NOT NULL,
+  promo BOOLEAN NOT NULL,
+  cardmarket_id INTEGER
+) AS Printing;
+
+CREATE INDEX printings_oracle_id ON printings (oracle_id);
+CREATE INDEX printings_set_number_lang ON printings (set_code, collector_number, lang);
+
+-- Prix du jour en centimes, par impression. NULL si Scryfall n'a pas de prix.
+CREATE TABLE prices (
+  scryfall_id TEXT NOT NULL PRIMARY KEY,
+  eur INTEGER,
+  eur_foil INTEGER,
+  eur_etched INTEGER,
+  usd INTEGER,
+  usd_foil INTEGER,
+  usd_etched INTEGER
+) WITHOUT ROWID AS PriceEntry;
+
+CREATE TABLE rulings (
+  id INTEGER NOT NULL PRIMARY KEY,
+  oracle_id TEXT NOT NULL,
+  source TEXT NOT NULL,
+  published_at TEXT NOT NULL,
+  comment TEXT NOT NULL
+) AS Ruling;
+
+CREATE INDEX rulings_oracle_id ON rulings (oracle_id);
+
+-- Recherche plein texte sur le texte Oracle (anglais), insensible aux accents.
+CREATE VIRTUAL TABLE oracle_search USING fts5 (
+  name,
+  type_line,
+  oracle_text,
+  content = 'oracle_cards',
+  content_rowid = 'id',
+  tokenize = 'unicode61 remove_diacritics 2'
+);
+
+-- Recherche plein texte sur le texte imprimé (toutes langues), insensible aux accents.
+CREATE VIRTUAL TABLE printed_search USING fts5 (
+  printed_name,
+  printed_type_line,
+  printed_text,
+  content = 'printings',
+  content_rowid = 'id',
+  tokenize = 'unicode61 remove_diacritics 2'
+);

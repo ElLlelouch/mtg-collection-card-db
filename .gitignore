@@ -1,0 +1,11 @@
+.dart_tool/
+build/
+pubspec_overrides.yaml
+
+# Sorties et fichiers de travail du pipeline
+work/
+out/
+*.sqlite
+*.sqlite-journal
+*.gz
+!builder/test/fixtures/*.gz

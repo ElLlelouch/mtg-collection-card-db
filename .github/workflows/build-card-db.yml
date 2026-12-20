@@ -1,0 +1,84 @@
+name: Construire la base de cartes
+
+on:
+  schedule:
+    # Tous les jours à 04:17 UTC. Scryfall publie ses fichiers bulk vers
+    # 22:00 UTC (constaté le 2026-12-19) ; minute non ronde pour éviter les
+    # pics de charge de GitHub Actions.
+    - cron: '17 4 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-card-db
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: dart-lang/setup-dart@v1
+        with:
+          sdk: 3.14.3
+
+      - name: Dépendances
+        run: dart pub get
+
+      - name: Tests
+        run: |
+          (cd packages/card_db_schema && dart test)
+          (cd builder && dart test)
+
+      - name: Tag de la release du schéma
+        id: tag
+        working-directory: builder
+        run: echo "tag=$(dart run card_db_builder:build_card_db --print-release-tag)" >> "$GITHUB_OUTPUT"
+
+      - name: Création de la release si elle n'existe pas
+        run: |
+          gh release view "${{ steps.tag.outputs.tag }}" > /dev/null 2>&1 \
+            || gh release create "${{ steps.tag.outputs.tag }}" \
+                 --title "Base de cartes (schéma ${{ steps.tag.outputs.tag }})" \
+                 --notes "Fichiers générés automatiquement. Données : Scryfall."
+
+      - name: Manifeste actuellement publié
+        run: |
+          mkdir -p previous
+          gh release download "${{ steps.tag.outputs.tag }}" \
+            --pattern manifest.json --dir previous || true
+
+      - name: Construction
+        working-directory: builder
+        run: |
+          dart run card_db_builder:build_card_db \
+            --download-prefix "https://github.com/${{ github.repository }}/releases/download" \
+            --previous-manifest ../previous/manifest.json \
+            --work-dir ../work \
+            --out-dir ../out
+
+      - name: Publication des nouveaux fichiers, puis du manifeste
+        run: |
+          # Les fichiers de données d'abord : le manifeste ne doit jamais
+          # pointer vers un fichier absent.
+          if [ -s out/uploads.txt ]; then
+            sed 's#^#out/#' out/uploads.txt | xargs gh release upload "${{ steps.tag.outputs.tag }}"
+          fi
+          gh release upload "${{ steps.tag.outputs.tag }}" out/manifest.json --clobber
+
+      - name: Suppression des fichiers devenus inutiles
+        working-directory: builder
+        run: |
+          gh release view "${{ steps.tag.outputs.tag }}" --json assets --jq '.assets[].name' \
+            | dart run card_db_builder:release_assets_to_delete \
+                --current ../out/manifest.json \
+                --previous ../previous/manifest.json \
+            | while read -r asset; do
+                gh release delete-asset "${{ steps.tag.outputs.tag }}" "$asset" --yes
+              done

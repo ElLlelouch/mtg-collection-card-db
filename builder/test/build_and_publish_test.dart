@@ -1,0 +1,199 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:card_db_builder/card_db_builder.dart';
+import 'package:card_db_schema/card_db_schema.dart';
+import 'package:sqlite3/sqlite3.dart';
+import 'package:test/test.dart';
+
+final _scryfallDate = DateTime.utc(2026, 12, 19, 22, 23, 26);
+
+/// Compresse un fichier de test JSONL en gzip, comme les fichiers bulk.
+File _gzipFixture(String name, Directory dir) {
+  final source = File('test/fixtures/$name');
+  final target = File('${dir.path}/$name.gz')
+    ..writeAsBytesSync(gzip.encode(source.readAsBytesSync()));
+  return target;
+}
+
+Future<BuildResult> _build(Directory dir, String subdir) => buildCardDb(
+  allCards: _gzipFixture('cards.jsonl', dir),
+  rulings: _gzipFixture('rulings.jsonl', dir),
+  outputDir: Directory('${dir.path}/$subdir'),
+  scryfallUpdatedAt: _scryfallDate,
+);
+
+List<Map<String, Object?>> _query(File file, String sql) {
+  final db = sqlite3.open(file.path, mode: OpenMode.readOnly);
+  try {
+    return [for (final row in db.select(sql)) Map.of(row)];
+  } finally {
+    db.close();
+  }
+}
+
+void main() {
+  late Directory dir;
+
+  setUp(() => dir = Directory.systemTemp.createTempSync('card_db_test_'));
+  tearDown(() => dir.deleteSync(recursive: true));
+
+  group('buildCardDb', () {
+    test('répartit les impressions entre la base et les packs', () async {
+      final result = await _build(dir, 'build');
+
+      final basePrintings = _query(
+        result.base,
+        'SELECT set_code, collector_number, lang FROM printings '
+        'ORDER BY set_code, collector_number',
+      );
+      // Anglais + impression japonaise sans équivalent anglais.
+      // L'impression numérique (yeoe) est exclue.
+      expect(basePrintings.map((r) => r['lang']).toSet(), {'en', 'ja'});
+      expect(basePrintings.map((r) => r['set_code']), isNot(contains('yeoe')));
+      expect(
+        basePrintings.where((r) => r['lang'] == 'ja').single['set_code'],
+        'pwcs',
+      );
+
+      expect(result.packs.keys, ['fr']);
+      final frNames = _query(
+        result.packs['fr']!,
+        'SELECT printed_name FROM printings ORDER BY printed_name',
+      ).map((r) => r['printed_name']);
+      expect(frNames, [
+        'Contresort',
+        'Fermière ambitieuse // Cathare aguerrie',
+      ]);
+
+      expect(result.stats.digitalSkipped, 1);
+    });
+
+    test('cartes uniques, rulings, prix et métadonnées', () async {
+      final result = await _build(dir, 'build');
+
+      final oracleNames = _query(
+        result.base,
+        'SELECT name FROM oracle_cards',
+      ).map((r) => r['name']);
+      expect(oracleNames, contains('Pteramander'));
+      expect(oracleNames, isNot(contains('Mine Security')));
+
+      final rulings = _query(
+        result.base,
+        'SELECT count(*) AS n FROM rulings',
+      ).single['n'];
+      expect(rulings, result.stats.rulings);
+      expect(rulings, greaterThan(0));
+
+      final eur = _query(
+        result.prices,
+        "SELECT p.eur FROM prices p WHERE p.scryfall_id = "
+        "'${_idOf('Counterspell', 'en')}'",
+      ).single['eur'];
+      expect(eur, 192);
+
+      final meta = {
+        for (final row in _query(result.packs['fr']!, 'SELECT * FROM db_meta'))
+          row['key']: row['value'],
+      };
+      expect(meta[MetaKeys.kind], FileKinds.pack);
+      expect(meta[MetaKeys.lang], 'fr');
+      expect(
+        meta[MetaKeys.schemaVersion],
+        '${CardDatabase.currentSchemaVersion}',
+      );
+    });
+
+    test('la base est consultable par la recherche plein texte', () async {
+      final result = await _build(dir, 'build');
+      final hits = _query(
+        result.base,
+        "SELECT o.name FROM oracle_search s JOIN oracle_cards o "
+        "ON o.id = s.rowid WHERE oracle_search MATCH 'counter'",
+      ).map((r) => r['name']);
+      expect(hits, contains('Counterspell'));
+    });
+
+    test(
+      "l'empreinte du contenu est stable d'une construction à l'autre",
+      () async {
+        final first = await _build(dir, 'a');
+        final second = await _build(dir, 'b');
+        expect(computeContentHash(first.base), computeContentHash(second.base));
+        expect(
+          computeContentHash(first.packs['fr']!),
+          computeContentHash(second.packs['fr']!),
+        );
+      },
+    );
+  });
+
+  group('preparePublication', () {
+    test('première publication : tout est à téléverser', () async {
+      final build = await _build(dir, 'build');
+      final plan = await preparePublication(
+        build: build,
+        outputDir: Directory('${dir.path}/out'),
+        baseUrl: 'https://example.org/release',
+        now: DateTime.utc(2026, 12, 20),
+        scryfallUpdatedAt: _scryfallDate,
+      );
+      expect(plan.uploads, hasLength(3));
+      expect(
+        plan.manifest.base.url,
+        startsWith('https://example.org/release/base-'),
+      );
+      expect(plan.manifest.packs.keys, ['fr']);
+
+      final written = Manifest.fromJson(
+        jsonDecode(File('${dir.path}/out/manifest.json').readAsStringSync())
+            as Map<String, Object?>,
+      );
+      expect(written.toJson(), plan.manifest.toJson());
+
+      // Le fichier compressé correspond à l'empreinte annoncée.
+      final baseGz = plan.uploads.firstWhere(
+        (f) => f.uri.pathSegments.last.startsWith('base-'),
+      );
+      expect(await computeFileSha256(baseGz), plan.manifest.base.sha256);
+      expect(
+        File('${dir.path}/out/uploads.txt').readAsLinesSync(),
+        hasLength(3),
+      );
+    });
+
+    test('contenu inchangé : rien à téléverser, entrées réutilisées', () async {
+      final first = await preparePublication(
+        build: await _build(dir, 'a'),
+        outputDir: Directory('${dir.path}/out1'),
+        baseUrl: 'https://example.org/release',
+        now: DateTime.utc(2026, 12, 20),
+        scryfallUpdatedAt: _scryfallDate,
+      );
+      final second = await preparePublication(
+        build: await _build(dir, 'b'),
+        outputDir: Directory('${dir.path}/out2'),
+        baseUrl: 'https://example.org/release',
+        now: DateTime.utc(2026, 12, 21),
+        scryfallUpdatedAt: _scryfallDate,
+        previous: first.manifest,
+      );
+      expect(second.uploads, isEmpty);
+      expect(second.manifest.base.toJson(), first.manifest.base.toJson());
+      expect(second.manifest.base.publishedAt, DateTime.utc(2026, 12, 20));
+      expect(second.manifest.generatedAt, DateTime.utc(2026, 12, 21));
+    });
+  });
+}
+
+String _idOf(String name, String lang) {
+  for (final line in File('test/fixtures/cards.jsonl').readAsLinesSync()) {
+    if (line.trim().isEmpty) continue;
+    final card = jsonDecode(line) as Map<String, Object?>;
+    if (card['name'] == name && card['lang'] == lang) {
+      return card['id']! as String;
+    }
+  }
+  throw StateError('Carte absente des données de test : $name ($lang)');
+}
