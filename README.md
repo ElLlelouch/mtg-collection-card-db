@@ -23,7 +23,8 @@ Dans la release `card-db-v<schéma>` :
 - `pack_<langue>-<empreinte>.sqlite.gz` : impressions d'une langue ;
 - `prices-<empreinte>.sqlite.gz` : prix du jour.
 
-Un fichier n'est republié que si son contenu a changé. Les fichiers de la publication précédente
+Un fichier n'est republié que si son contenu a changé. Si seuls l'identifiant Cardmarket ou
+l'horodatage des images ont changé, la publication attend 7 jours au plus (`maxSecondaryDelay`). Les fichiers de la publication précédente
 sont conservés une génération de plus.
 
 ## Utilisation locale

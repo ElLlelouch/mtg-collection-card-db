@@ -79,6 +79,7 @@ class ManifestFile {
     required this.size,
     required this.uncompressedSize,
     required this.publishedAt,
+    this.significantHash,
   });
 
   /// Adresse de téléchargement du fichier compressé.
@@ -100,6 +101,23 @@ class ManifestFile {
   /// Date de première publication de ce contenu (UTC).
   final DateTime publishedAt;
 
+  /// Empreinte SHA-256 du contenu sans les données secondaires (voir
+  /// `computeContentHashes` du générateur). Sert au générateur à ne pas
+  /// republier un fichier pour elles seules ; l'app ne la lit pas. Absente
+  /// des manifestes d'avant le 2026-12-22.
+  final String? significantHash;
+
+  /// Même fichier publié, avec son empreinte sans les données secondaires.
+  ManifestFile withSignificantHash(String hash) => ManifestFile(
+    url: url,
+    contentHash: contentHash,
+    sha256: sha256,
+    size: size,
+    uncompressedSize: uncompressedSize,
+    publishedAt: publishedAt,
+    significantHash: hash,
+  );
+
   factory ManifestFile.fromJson(Map<String, Object?> json) => ManifestFile(
     url: _read<String>(json, 'url'),
     contentHash: _read<String>(json, 'contentHash'),
@@ -107,6 +125,7 @@ class ManifestFile {
     size: _readInt(json, 'size'),
     uncompressedSize: _readInt(json, 'uncompressedSize'),
     publishedAt: _readDate(json, 'publishedAt'),
+    significantHash: _cast<String?>(json['significantHash'], 'significantHash'),
   );
 
   Map<String, Object?> toJson() => {
@@ -116,6 +135,7 @@ class ManifestFile {
     'size': size,
     'uncompressedSize': uncompressedSize,
     'publishedAt': publishedAt.toUtc().toIso8601String(),
+    'significantHash': ?significantHash,
   };
 }
 

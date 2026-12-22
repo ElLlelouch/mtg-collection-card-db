@@ -257,6 +257,61 @@ void main() {
       expect(second.manifest.base.publishedAt, DateTime.utc(2026, 12, 20));
       expect(second.manifest.generatedAt, DateTime.utc(2026, 12, 21));
     });
+
+    group('changements secondaires', () {
+      late Manifest first;
+
+      setUp(() async {
+        first = (await preparePublication(
+          build: await _build(dir, 'a'),
+          outputDir: Directory('${dir.path}/out1'),
+          baseUrl: 'https://example.org/release',
+          now: DateTime.utc(2026, 12, 20),
+          scryfallUpdatedAt: _scryfallDate,
+        )).manifest;
+      });
+
+      Future<PublishPlan> publishAfter(String sql, DateTime now) async {
+        final build = await _build(dir, 'b');
+        final db = sqlite3.open(build.base.path);
+        db.execute(sql);
+        expect(db.updatedRows, greaterThan(0));
+        db.close();
+        return preparePublication(
+          build: build,
+          outputDir: Directory('${dir.path}/out2'),
+          baseUrl: 'https://example.org/release',
+          now: now,
+          scryfallUpdatedAt: _scryfallDate,
+          previous: first,
+        );
+      }
+
+      const secondary =
+          'UPDATE printings SET cardmarket_id = 42, '
+          "image_uri = replace(image_uri, '.jpg?', '.jpg?9'), "
+          "faces = replace(faces, '.jpg?', '.jpg?9')";
+
+      test('pas republiés tout de suite', () async {
+        final plan = await publishAfter(secondary, DateTime.utc(2026, 12, 21));
+        expect(plan.uploads, isEmpty);
+        expect(plan.manifest.base.toJson(), first.base.toJson());
+      });
+
+      test('publiés au bout du délai', () async {
+        final plan = await publishAfter(secondary, DateTime.utc(2026, 12, 27));
+        expect(plan.uploads, hasLength(1));
+        expect(plan.manifest.base.contentHash, isNot(first.base.contentHash));
+      });
+
+      test('un vrai changement est publié tout de suite', () async {
+        final plan = await publishAfter(
+          "UPDATE printings SET image_status = 'autre'",
+          DateTime.utc(2026, 12, 21),
+        );
+        expect(plan.uploads, hasLength(1));
+      });
+    });
   });
 }
 

@@ -6,6 +6,11 @@ import 'package:card_db_schema/card_db_schema.dart';
 import 'card_db_build.dart';
 import 'content_hash.dart';
 
+/// Délai maximal avant de publier des changements secondaires (identifiants
+/// Cardmarket, horodatages d'images) quand rien d'autre ne change : chaque
+/// publication fait retélécharger le fichier entier à toutes les apps.
+const maxSecondaryDelay = Duration(days: 7);
+
 /// Résultat de la préparation d'une publication.
 class PublishPlan {
   PublishPlan({required this.manifest, required this.uploads});
@@ -42,9 +47,15 @@ Future<PublishPlan> preparePublication({
     File source,
     ManifestFile? previousEntry,
   ) async {
-    final contentHash = computeContentHash(source);
-    if (previousEntry != null && previousEntry.contentHash == contentHash) {
-      return previousEntry;
+    final (full: contentHash, :significant) = computeContentHashes(source);
+    if (previousEntry != null) {
+      if (previousEntry.contentHash == contentHash) {
+        return previousEntry.withSignificantHash(significant);
+      }
+      if (previousEntry.significantHash == significant &&
+          now.difference(previousEntry.publishedAt) < maxSecondaryDelay) {
+        return previousEntry;
+      }
     }
     final name = '$slot-${contentHash.substring(0, 16)}.sqlite.gz';
     final compressed = File('${outputDir.path}/$name');
@@ -60,6 +71,7 @@ Future<PublishPlan> preparePublication({
       size: await compressed.length(),
       uncompressedSize: await source.length(),
       publishedAt: now.toUtc(),
+      significantHash: significant,
     );
   }
 
