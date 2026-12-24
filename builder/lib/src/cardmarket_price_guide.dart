@@ -6,8 +6,8 @@ import 'package:card_db_schema/card_db_schema.dart';
 /// Adresse publique du guide des prix Cardmarket pour Magic (jeu n° 1),
 /// mis à jour une fois par jour.
 ///
-/// Sa récupération automatique attend l'accord écrit de Cardmarket : le
-/// téléchargement est désactivé dans `.github/workflows/build-card-db.yml`.
+/// Téléchargé chaque jour par `.github/workflows/build-card-db.yml` (accord
+/// écrit du support Cardmarket, 2026-12-24 : citer Cardmarket dans l'app).
 const cardmarketPriceGuideUri =
     'https://downloads.s3.cardmarket.com/productCatalog/priceGuide/price_guide_1.json';
 

@@ -54,18 +54,18 @@ jobs:
           gh release download "${{ steps.tag.outputs.tag }}" \
             --pattern manifest.json --dir previous || true
 
-      # Prix Cardmarket : DÉSACTIVÉ en attendant l'accord écrit de Cardmarket
-      # (décision du 2026-12-20). Pour l'activer, retirer le « # » en tête
-      # des 7 lignes de l'étape ci-dessous, rien d'autre. Un échec du
-      # téléchargement n'arrête pas la mise à jour : la base garde alors les
-      # seuls prix Scryfall. Pour arrêter, remettre les « # ».
-      # - name: Guide des prix Cardmarket
-      #   run: |
-      #     mkdir -p work
-      #     curl -fsSL --retry 3 -A "MTGCollectionCardDb/1.0" \
-      #       -o work/cardmarket_price_guide.json \
-      #       https://downloads.s3.cardmarket.com/productCatalog/priceGuide/price_guide_1.json \
-      #       || rm -f work/cardmarket_price_guide.json
+      # Prix Cardmarket : activé le 2026-12-24, après la réponse écrite du
+      # support Cardmarket (guides de prix publics utilisables, à condition
+      # d'indiquer aux utilisateurs que ce sont des prix Cardmarket). Un échec
+      # du téléchargement n'arrête pas la mise à jour : la base garde alors
+      # les seuls prix Scryfall. Pour arrêter, mettre l'étape en commentaire.
+      - name: Guide des prix Cardmarket
+        run: |
+          mkdir -p work
+          curl -fsSL --retry 3 -A "MTGCollectionCardDb/1.0" \
+            -o work/cardmarket_price_guide.json \
+            https://downloads.s3.cardmarket.com/productCatalog/priceGuide/price_guide_1.json \
+            || rm -f work/cardmarket_price_guide.json
 
       - name: Construction
         working-directory: builder
