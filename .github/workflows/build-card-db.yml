@@ -2,10 +2,13 @@ name: Construire la base de cartes
 
 on:
   schedule:
-    # Tous les jours à 04:17 UTC. Scryfall publie ses fichiers bulk vers
-    # 22:00 UTC (constaté le 2026-12-19) ; minute non ronde pour éviter les
-    # pics de charge de GitHub Actions.
-    - cron: '17 4 * * *'
+    # Une publication par jour, dès que Cardmarket a sorti ses prix (vers
+    # 01:42 UTC), avant la récupération par les apps (5 h, heure du téléphone).
+    # GitHub démarre ces tâches avec 6 à 7 h 30 de retard (constaté du 20 au 24
+    # décembre 2026) : une vérification toutes les 30 minutes, qui s'arrête en
+    # quelques secondes si rien n'est à publier.
+    - cron: '11,41 18-23 * * *'
+    - cron: '11,41 0-3 * * *'
   workflow_dispatch:
 
 permissions:
@@ -16,7 +19,29 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      publish: ${{ steps.check.outputs.publish }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Nouveaux prix Cardmarket pas encore publiés ?
+        id: check
+        run: |
+          if [ "${{ github.event_name }}" = workflow_dispatch ]; then
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "publish=$(bash .github/should_publish.sh)" >> "$GITHUB_OUTPUT"
+          fi
+
   build:
+    needs: check
+    if: needs.check.outputs.publish == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
