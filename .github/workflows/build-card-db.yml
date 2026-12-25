@@ -67,6 +67,15 @@ jobs:
             https://downloads.s3.cardmarket.com/productCatalog/priceGuide/price_guide_1.json \
             || rm -f work/cardmarket_price_guide.json
 
+      # Taux de change (Banque centrale européenne, citée dans l'app). Un échec
+      # n'arrête pas la mise à jour.
+      - name: Taux de change de la BCE
+        run: |
+          curl -fsSL --retry 3 -A "MTGCollectionCardDb/1.0" \
+            -o work/ecb_rates.xml \
+            https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml \
+            || rm -f work/ecb_rates.xml
+
       - name: Construction
         working-directory: builder
         run: |
@@ -79,6 +88,7 @@ jobs:
             --previous-manifest ../previous/manifest.json \
             --work-dir ../work \
             --out-dir ../out \
+            --ecb-rates ../work/ecb_rates.xml \
             "${cardmarket[@]}"
 
       - name: Publication des nouveaux fichiers, puis du manifeste

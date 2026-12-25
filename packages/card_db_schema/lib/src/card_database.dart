@@ -104,6 +104,10 @@ abstract final class MetaKeys {
   /// Date du guide des prix Cardmarket utilisé (ISO 8601), dans le fichier
   /// de prix ; absente si les prix Cardmarket ne sont pas récupérés.
   static const cardmarketUpdatedAt = 'cardmarket_updated_at';
+
+  /// Dollars pour un euro (taux de référence de la BCE), dans le fichier de
+  /// prix ; absente si le taux n'a pas été récupéré.
+  static const usdPerEur = 'usd_per_eur';
 }
 
 /// Valeurs possibles de [MetaKeys.kind].

@@ -61,11 +61,13 @@ class BuildStats {
 /// - `oracle_cards`, `sets` et `rulings` sont entièrement dans la base ;
 /// - si [cardmarketPriceGuide] est fourni (guide des prix Cardmarket, voir
 ///   [readCardmarketPriceGuide]), le fichier de prix contient aussi les prix
-///   Cardmarket des produits présents dans la base ou les packs.
+///   Cardmarket des produits présents dans la base ou les packs ;
+/// - [usdPerEur] (dollars pour un euro) est noté dans le fichier de prix.
 Future<BuildResult> buildCardDb({
   required File allCards,
   required File rulings,
   File? cardmarketPriceGuide,
+  double? usdPerEur,
   required Directory outputDir,
   required DateTime scryfallUpdatedAt,
   void Function(String message)? log,
@@ -205,6 +207,9 @@ Future<BuildResult> buildCardDb({
     }
     await flushPrices();
 
+    if (usdPerEur != null) {
+      await prices.writeMeta(MetaKeys.usdPerEur, '$usdPerEur');
+    }
     if (cardmarketPriceGuide != null) {
       info('Prix Cardmarket…');
       final guide = await readCardmarketPriceGuide(

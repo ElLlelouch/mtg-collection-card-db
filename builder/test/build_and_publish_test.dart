@@ -129,6 +129,28 @@ void main() {
     );
   });
 
+  test('taux de change noté dans le fichier de prix', () async {
+    const xml =
+        "<Cube time='2026-12-24'><Cube currency='USD' rate='1.0695'/>"
+        "<Cube currency='JPY' rate='160.1'/></Cube>";
+    expect(readUsdPerEur(xml), 1.0695);
+    expect(readUsdPerEur('<html>erreur</html>'), isNull);
+    final result = await buildCardDb(
+      allCards: _gzipFixture('cards.jsonl', dir),
+      rulings: _gzipFixture('rulings.jsonl', dir),
+      usdPerEur: 1.0695,
+      outputDir: Directory('${dir.path}/build'),
+      scryfallUpdatedAt: _scryfallDate,
+    );
+    expect(
+      _query(
+        result.prices,
+        "SELECT value FROM db_meta WHERE key = '${MetaKeys.usdPerEur}'",
+      ).single['value'],
+      '1.0695',
+    );
+  });
+
   group('prix Cardmarket', () {
     test('sans guide, la table est vide et sans date', () async {
       final result = await _build(dir, 'build');

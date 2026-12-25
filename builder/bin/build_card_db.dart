@@ -59,6 +59,12 @@ Future<void> main(List<String> arguments) async {
           'fichier de prix ne contient que les prix Scryfall.',
     )
     ..addOption(
+      'ecb-rates',
+      help:
+          'Taux de référence de la BCE (XML), pour noter la valeur de l\'euro '
+          'en dollars.',
+    )
+    ..addOption(
       'user-agent',
       defaultsTo: 'MTGCollectionCardDb/1.0',
       help: 'User-Agent envoyé à Scryfall.',
@@ -155,10 +161,22 @@ Future<void> main(List<String> arguments) async {
     }
   }
 
+  // Sans taux, l'app ne compte pas les prix connus seulement dans l'autre
+  // devise.
+  double? usdPerEur;
+  if (args.option('ecb-rates') case final path?) {
+    final file = File(path);
+    if (await file.exists()) {
+      usdPerEur = readUsdPerEur(await file.readAsString());
+    }
+    if (usdPerEur == null) stderr.writeln('Taux de la BCE absent : ignoré.');
+  }
+
   Future<BuildResult> build(File? guide) => buildCardDb(
     allCards: cards,
     rulings: rulings,
     cardmarketPriceGuide: guide,
+    usdPerEur: usdPerEur,
     outputDir: Directory('${workDir.path}/build'),
     scryfallUpdatedAt: scryfallUpdatedAt,
     log: stdout.writeln,
